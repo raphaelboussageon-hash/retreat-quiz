@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What kind of scientist are you? — UZH Retreat</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --skeptic:#E24B4A; --skeptic-bg:#FEF0F0; --skeptic-dark:#7A1A1A;
+  --driver:#F59E0B;  --driver-bg:#FFFBEB;  --driver-dark:#78350F;
+  --connector:#10B981; --connector-bg:#ECFDF5; --connector-dark:#064E3B;
+  --translator:#6366F1; --translator-bg:#EEF2FF; --translator-dark:#1E1B4B;
+  --text:#111827; --text-muted:#6B7280; --text-faint:#9CA3AF;
+  --bg:#FFFFFF; --bg-page:#F9FAFB; --bg-secondary:#F3F4F6;
+  --border:rgba(0,0,0,0.08); --border-md:rgba(0,0,0,0.14);
+  --radius:12px; --radius-sm:8px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);
+}
+body { font-family:var(--font); background:var(--bg-page); color:var(--text); min-height:100vh; }
+.app { max-width:680px; margin:0 auto; padding:2rem 1rem 5rem; }
+.screen { display:none; }
+.screen.active { display:block; }
+
+h1 { font-size:26px; font-weight:700; letter-spacing:-0.5px; margin-bottom:0.4rem; line-height:1.2; }
+h2 { font-size:19px; font-weight:700; letter-spacing:-0.3px; }
+h3 { font-size:15px; font-weight:600; }
+p  { font-size:15px; color:var(--text-muted); line-height:1.65; }
+.muted { font-size:13px; color:var(--text-faint); }
+.label { font-size:11px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:var(--text-faint); }
+
+.card { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; margin-bottom:1rem; box-shadow:var(--shadow); }
+
+.btn { display:inline-flex; align-items:center; gap:6px; padding:0.6rem 1.3rem; border-radius:var(--radius-sm); font-size:14px; font-weight:600; cursor:pointer; border:none; transition:all 0.15s; font-family:var(--font); }
+.btn-primary { background:var(--text); color:#fff; }
+.btn-primary:hover { background:#374151; }
+.btn-ghost { background:transparent; color:var(--text-muted); border:1px solid var(--border-md); }
+.btn-ghost:hover { background:var(--bg-secondary); }
+.btn-danger { background:transparent; color:#A32D2D; border:1px solid rgba(163,45,45,0.25); }
+.btn-danger:hover { background:#FEF0F0; }
+.btn-lg { padding:0.75rem 1.75rem; font-size:15px; border-radius:var(--radius); width:100%; justify-content:center; }
+
+.topbar { display:flex; align-items:center; gap:10px; margin-bottom:2rem; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+.topbar-title { font-size:13px; font-weight:600; color:var(--text-muted); flex:1; }
+
+.retreat-badge { display:inline-flex; align-items:center; gap:6px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:99px; padding:4px 12px; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:1rem; }
+
+input[type=text] { width:100%; padding:0.7rem 1rem; border:1.5px solid var(--border-md); border-radius:var(--radius-sm); font-size:15px; font-family:var(--font); color:var(--text); background:var(--bg); margin-bottom:0.75rem; outline:none; transition:border-color 0.15s,box-shadow 0.15s; }
+input[type=text]:focus { border-color:var(--text); box-shadow:0 0 0 3px rgba(17,24,39,0.06); }
+
+.profiles-preview { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:1.5rem; }
+.profile-chip { display:flex; align-items:center; gap:8px; padding:0.6rem 0.9rem; border-radius:var(--radius-sm); border:1px solid transparent; }
+.chip-emoji { font-size:18px; }
+.chip-name { font-size:13px; font-weight:600; }
+
+.progress-wrap { margin-bottom:1.5rem; }
+.progress-meta { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.progress-track { height:4px; background:var(--bg-secondary); border-radius:2px; }
+.progress-fill { height:4px; border-radius:2px; background:var(--text); transition:width 0.4s cubic-bezier(.4,0,.2,1); }
+
+.question-num { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:0.5rem; }
+.question-text { font-size:17px; font-weight:600; color:var(--text); margin-bottom:1.25rem; line-height:1.5; }
+
+.option-btn {
+  display:block; width:100%; text-align:left;
+  padding:0.85rem 1rem; margin-bottom:0.5rem;
+  background:var(--bg-secondary); border:1.5px solid transparent;
+  border-radius:var(--radius-sm); font-size:14px; font-family:var(--font);
+  color:var(--text-muted); cursor:pointer; transition:all 0.15s; line-height:1.5;
+}
+.option-btn:hover { background:var(--bg); border-color:var(--border-md); color:var(--text); }
+.option-btn.selected { background:var(--bg); border-color:var(--text); color:var(--text); font-weight:500; }
+.option-btn.error { border-color:#E24B4A !important; }
+
+.nav-row { display:flex; gap:8px; margin-top:1.25rem; align-items:center; }
+.nav-spacer { flex:1; }
+
+.result-hero { border-radius:var(--radius); padding:2rem; margin-bottom:1rem; text-align:center; }
+.result-emoji { font-size:52px; margin-bottom:0.75rem; }
+.result-name { font-size:24px; font-weight:700; margin-bottom:0.25rem; }
+.result-sub { font-size:14px; opacity:0.75; }
+
+.chart-wrap { position:relative; width:220px; height:220px; margin:0 auto 1rem; }
+
+.score-list { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:1rem; }
+.score-item { display:flex; align-items:center; gap:8px; padding:0.6rem 0.9rem; border-radius:var(--radius-sm); }
+.score-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.score-name { font-size:13px; font-weight:600; flex:1; }
+.score-pct { font-size:15px; font-weight:700; }
+
+.tip { font-size:13px; color:var(--text-muted); padding:6px 0; border-bottom:1px solid var(--border); }
+.tip:last-child { border-bottom:none; }
+.tip::before { content:"→ "; color:var(--text); font-weight:600; }
+
+.stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:1.5rem; }
+.stat-card { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:1rem; text-align:center; box-shadow:var(--shadow); }
+.stat-num { font-size:30px; font-weight:700; color:var(--text); }
+.stat-label { font-size:12px; color:var(--text-faint); margin-top:2px; }
+
+.group-card { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:0.75rem; box-shadow:var(--shadow); }
+.group-header { display:flex; align-items:center; gap:10px; padding:1rem 1.25rem; border-bottom:1px solid var(--border); }
+.group-emoji { font-size:22px; }
+.group-name { font-size:15px; font-weight:700; flex:1; }
+.group-count { font-size:13px; font-weight:700; padding:3px 10px; border-radius:99px; }
+.group-members { padding:0.75rem 1.25rem; display:flex; flex-wrap:wrap; gap:6px; }
+.member-tag { font-size:13px; padding:4px 12px; border-radius:99px; background:var(--bg-secondary); color:var(--text-muted); border:1px solid var(--border); font-weight:500; }
+
+.discussion-box { background:var(--bg); border:1px solid var(--border); border-left:3px solid var(--text); border-radius:var(--radius); padding:1.25rem; box-shadow:var(--shadow); }
+.disc-q { font-size:13px; color:var(--text-muted); padding:4px 0; }
+.disc-q::before { content:"• "; font-weight:700; color:var(--text); }
+
+sep { display:block; height:1px; background:var(--border); margin:1.5rem 0; }
+
+.toast { position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%) translateY(80px); background:#10B981; color:#fff; padding:0.65rem 1.5rem; border-radius:99px; font-size:14px; font-weight:600; transition:transform 0.3s ease; z-index:100; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+@media(max-width:480px){
+  h1{font-size:22px;}
+  .profiles-preview{grid-template-columns:1fr;}
+  .score-list{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- NAME -->
+<div id="screen-name" class="screen active">
+  <div class="topbar">
+    <span class="topbar-title">Plant-Soil Interaction Group · UZH / Agroscope</span>
+  </div>
+  <div class="retreat-badge">🌱 Lab Retreat 2025</div>
+  <h1>What kind of scientist are you?</h1>
+  <p style="margin-top:0.5rem;margin-bottom:1.5rem">10 questions. 4 profiles. No wrong answers — just honest ones.</p>
+  <div class="card">
+    <label style="font-size:14px;font-weight:600;color:var(--text);display:block;margin-bottom:0.5rem">Your first name</label>
+    <input type="text" id="nameInput" placeholder="e.g. Raphaël" maxlength="30" />
+    <button class="btn btn-primary btn-lg" id="startBtn">Start the quiz →</button>
+  </div>
+
+  <div id="dashLink" style="display:none;margin-top:1rem">
+    <button class="btn btn-ghost" id="dashLinkBtn">Group dashboard →</button>
+  </div>
+
+<!-- PIN modal -->
+<div id="pinModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:2rem;width:300px;box-shadow:0 8px 32px rgba(0,0,0,0.18);text-align:center">
+    <div style="font-size:28px;margin-bottom:0.5rem">🔒</div>
+    <h3 style="margin-bottom:0.25rem">Dashboard access</h3>
+    <p style="font-size:13px;margin-bottom:1.25rem">Enter the 4-digit PIN</p>
+    <input type="password" id="pinInput" maxlength="4" placeholder="• • • •"
+      style="text-align:center;font-size:22px;letter-spacing:8px;width:100%;margin-bottom:0.75rem;border:1.5px solid rgba(0,0,0,0.14);border-radius:8px;padding:0.6rem 1rem;outline:none;font-family:var(--font)" />
+    <div id="pinError" style="font-size:13px;color:#E24B4A;min-height:18px;margin-bottom:0.5rem"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" id="pinCancelBtn" style="flex:1">Cancel</button>
+      <button class="btn btn-primary" id="pinConfirmBtn" style="flex:1">Enter →</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="screen">
+  <div class="topbar">
+    <span class="topbar-title" id="quizUserName"></span>
+    <button class="btn btn-ghost" id="quitBtn" style="padding:0.4rem 0.8rem;font-size:13px">✕</button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span class="muted" id="qCounter">1 / 10</span>
+      <span class="muted" id="qPct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+  <div class="card">
+    <div class="question-num" id="qNum">Question 1</div>
+    <div class="question-text" id="qText"></div>
+    <div id="qOptions"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn btn-ghost" id="btnPrev">← Back</button>
+    <span class="nav-spacer"></span>
+    <button class="btn btn-primary" id="btnNext">Next →</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="topbar">
+    <span class="topbar-title">Your profile</span>
+    <button class="btn btn-ghost" id="resultHomeBtn" style="padding:0.4rem 0.8rem;font-size:13px">Home</button>
+  </div>
+  <div class="result-hero" id="resultHero"></div>
+  <div class="card">
+    <p class="label" style="margin-bottom:1rem">Your profile breakdown</p>
+    <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    <div class="score-list" id="scoreList"></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:0.5rem">
+    <button class="btn btn-primary" id="saveBtn">Save to group dashboard</button>
+    <button class="btn btn-ghost" id="goToDashBtn">Group dashboard →</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="screen-dashboard" class="screen">
+  <div class="topbar">
+    <span class="topbar-title">Group dashboard</span>
+    <button class="btn btn-ghost" id="refreshBtn" style="padding:0.4rem 0.8rem;font-size:13px">↻ Refresh</button>
+  </div>
+  <div class="stat-row" id="dashStats"></div>
+  <p class="label" style="margin-bottom:0.75rem">Groups by dominant profile</p>
+  <div id="groupCards"></div>
+  <sep></sep>
+  <div id="groupInsight"></div>
+  <sep></sep>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-ghost" id="dashHomeBtn">← Home</button>
+    <button class="btn btn-danger" id="clearBtn">Clear all data</button>
+  </div>
+</div>
+
+</div>
+<div class="toast" id="toast">✓ Profile saved!</div>
+
+<script>
+const PROFILES = {
+  skeptic:    { key:'skeptic',    emoji:'🧪', name:'The Rigorous Skeptic', color:'#E24B4A', bg:'#FEF0F0', dark:'#7A1A1A',
+    desc:'Before moving forward, you need to check. Twice. You protect the team from rushing to conclusions and are the first to spot what everyone else missed. Sometimes seen as a brake — actually the safety net.',
+    tips:['When has your rigor saved a project — and when did it slow one down unnecessarily?','How do you communicate uncertainty without killing momentum?','What\'s the hardest moment to stay rigorous under deadline pressure?'] },
+  driver:     { key:'driver',     emoji:'🚀', name:'The Driver',           color:'#F59E0B', bg:'#FFFBEB', dark:'#78350F',
+    desc:'Always one more idea, always ready to test — even if it means being wrong first. You push the team forward, thrive in uncertainty, and find standing still unbearable. Risk: going in too many directions at once.',
+    tips:['How do you decide which idea is worth chasing and which to let go?','How do you bring more skeptical colleagues along without dismissing their concerns?','What happens to your energy when a project stalls?'] },
+  connector:  { key:'connector',  emoji:'🤝', name:'The Connector',        color:'#10B981', bg:'#ECFDF5', dark:'#064E3B',
+    desc:'You are the glue. You notice who\'s struggling, make sure knowledge circulates, and prevent the team from fragmenting into silos. Less visible in the publications — indispensable in real lab life.',
+    tips:['How do you make sure your connecting role is valued, not taken for granted?','When is it right to let a conflict play out rather than smooth it over?','What do you do when you feel invisible in the team\'s scientific output?'] },
+  translator: { key:'translator', emoji:'📡', name:'The Translator',       color:'#6366F1', bg:'#EEF2FF', dark:'#1E1B4B',
+    desc:'You bridge the lab and the world — farmers, partners, decision-makers, the public. You turn complex results into messages that move people. Risk: simplifying what shouldn\'t be simplified.',
+    tips:['Where is the line between a compelling message and an oversimplified one?','How do you stay credible to scientists while being accessible to non-specialists?','What\'s the result you\'re most proud of translating — and how did it land?'] }
+};
+
+const PKEYS = ['skeptic','driver','connector','translator'];
+
+const QUESTIONS = [
+  { text:"It's the last Friday before the summer break. The lab is finally empty. What are you actually doing?",
+    options:[{text:"Re-running an analysis that's been bugging you for weeks — now no one will interrupt you.",profile:'skeptic'},{text:"Writing down three ideas for experiments you want to pitch in September.",profile:'driver'},{text:'Sending a "good summer!" message to everyone in the team, including the people you barely spoke to this year.',profile:'connector'},{text:"Drafting a tweet thread about your latest results. Science that no one reads doesn't exist.",profile:'translator'}]},
+  { text:"A colleague proposes a bold new hypothesis at lab meeting. Your first reaction?",
+    options:[{text:"You ask what controls they've planned and what evidence could actually prove them wrong.",profile:'skeptic'},{text:"You're already thinking about how to test it — you might even volunteer to help design the experiment.",profile:'driver'},{text:"You notice who in the room looks excited and who looks skeptical, and try to get them talking.",profile:'connector'},{text:"You're already thinking about the title of the Nature News & Views piece this could become.",profile:'translator'}]},
+  { text:"The sequencing results just came back and they don't look like anything you expected. You…",
+    options:[{text:"Go back to the raw data and the extraction protocol before drawing any conclusion.",profile:'skeptic'},{text:"Get excited — unexpected results usually mean something more interesting is going on.",profile:'driver'},{text:"Call a team member who worked on a similar dataset — two pairs of eyes are better than one.",profile:'connector'},{text:"Sketch a figure that tells the story clearly — if you can't explain it simply, you don't understand it yet.",profile:'translator'}]},
+  { text:"A new master's student joins the lab next week. What's your natural role?",
+    options:[{text:"You share your protocols and flag the technical pitfalls you learned the hard way.",profile:'skeptic'},{text:"You invite them to brainstorm on your current project — fresh eyes are an asset.",profile:'driver'},{text:"You make sure they feel welcome and know who to ask for what within the first few days.",profile:'connector'},{text:"You take them for a coffee and explain why the lab's work actually matters — the big picture most people skip.",profile:'translator'}]},
+  { text:"The group needs to submit a grant proposal in 6 weeks. Where do you naturally end up?",
+    options:[{text:"Writing the methods and experimental design — precision matters here.",profile:'skeptic'},{text:"Developing the research questions and the scientific vision.",profile:'driver'},{text:"Coordinating who does what and making sure no one drowns.",profile:'connector'},{text:"Writing the impact section — and honestly, that's what gets the grant funded.",profile:'translator'}]},
+  { text:"You find a potential flaw in a paper your lab is about to submit. You…",
+    options:[{text:"Raise it immediately, even if it delays submission — you'd rather fix it now.",profile:'skeptic'},{text:"Assess quickly whether it changes the main conclusion; if not, flag it as a limitation and move on.",profile:'driver'},{text:"Talk to the lead author privately first to understand how they see it before escalating.",profile:'connector'},{text:"Think about how a skeptical reviewer or a journalist might weaponize it, and frame your suggestion accordingly.",profile:'translator'}]},
+  { text:"How do you feel about presenting your work at a public outreach event (farmers, policy makers, congress, lab meeting)?",
+    options:[{text:"Uncomfortable — it's hard to be rigorous and clear at the same time.",profile:'skeptic'},{text:"Excited — it's a chance to test whether your ideas hold up outside the lab.",profile:'driver'},{text:"You enjoy it, especially the conversations it sparks afterwards.",profile:'connector'},{text:"It's where you feel most alive. The lab is where you do the science — out there is why it matters.",profile:'translator'}]},
+  { text:"A debate erupts in the lab about whether to prioritise mechanistic understanding or applied outcomes. You…",
+    options:[{text:"Argue that without understanding the mechanism, applied outcomes are built on sand.",profile:'skeptic'},{text:"Say both — you truly think they are interlinked.",profile:'driver'},{text:"Try to find the common ground between both camps before the meeting gets tense.",profile:'connector'},{text:"Point out that without relevance, there's no funding, no platform, and eventually no science at all.",profile:'translator'}]},
+  { text:"Your experiment on how soil microbiome diversity affects stress resilience gives unexpected results. You…",
+    options:[{text:"Go back to basics — recheck the raw data, the stats, and the experimental conditions.",profile:'skeptic'},{text:"Pivot fast — unexpected results usually mean something more interesting is hiding underneath.",profile:'driver'},{text:"Organise a data session with the team — collective interpretation beats solo puzzling.",profile:'connector'},{text:"Think about what story can honestly be told from what you have — and what needs more data before going public.",profile:'translator'}]},
+  { text:"What does good science mean to you, in one sentence?",
+    options:[{text:"Asking the right question, with the right controls, and resisting the urge to over-interpret.",profile:'skeptic'},{text:"Pushing the boundaries of what we thought was possible, even if it means failing along the way.",profile:'driver'},{text:"Building knowledge together, in a way that makes the team stronger with every project.",profile:'connector'},{text:"Producing results that change how people farm, decide, or think about the living world beneath their feet.",profile:'translator'}]}
+];
+
+// Shuffle options so profile order isn't predictable
+const SHUFFLED = QUESTIONS.map(q => ({ text:q.text, options:[...q.options].sort(()=>Math.random()-0.5) }));
+
+let currentQ=0, answers={}, userName='', pieChartInstance=null, finalScores={}, finalProfile=null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function startQuiz() {
+  const n = document.getElementById('nameInput').value.trim();
+  if (!n) { document.getElementById('nameInput').focus(); return; }
+  userName=n; currentQ=0; answers={};
+  document.getElementById('quizUserName').textContent=userName;
+  showScreen('screen-quiz');
+  renderQ();
+}
+
+function renderQ() {
+  const q=SHUFFLED[currentQ];
+  const pct=Math.round((currentQ/QUESTIONS.length)*100);
+  document.getElementById('qCounter').textContent=`${currentQ+1} / ${QUESTIONS.length}`;
+  document.getElementById('qPct').textContent=pct+'%';
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('qNum').textContent=`Question ${currentQ+1}`;
+  document.getElementById('qText').textContent=q.text;
+  const opts=document.getElementById('qOptions');
+  opts.innerHTML='';
+  q.options.forEach((o,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn'+(answers[currentQ]===i?' selected':'');
+    btn.textContent=o.text;
+    btn.addEventListener('click',()=>{
+      answers[currentQ]=i;
+      opts.querySelectorAll('.option-btn').forEach(b=>b.classList.remove('selected','error'));
+      btn.classList.add('selected');
+    });
+    opts.appendChild(btn);
+  });
+  document.getElementById('btnPrev').style.visibility=currentQ===0?'hidden':'visible';
+  document.getElementById('btnNext').textContent=currentQ===QUESTIONS.length-1?'See my profile →':'Next →';
+}
+
+function prevQ() { if(currentQ>0){currentQ--;renderQ();} }
+function nextQ() {
+  if(answers[currentQ]===undefined){
+    document.querySelectorAll('.option-btn').forEach(b=>{b.classList.add('error');setTimeout(()=>b.classList.remove('error'),900);});
+    return;
+  }
+  if(currentQ<QUESTIONS.length-1){currentQ++;renderQ();}
+  else showResult();
+}
+
+function showResult() {
+  const scores={skeptic:0,driver:0,connector:0,translator:0};
+  SHUFFLED.forEach((q,i)=>{if(answers[i]!==undefined)scores[q.options[answers[i]].profile]++;});
+  finalScores=scores;
+  const total=QUESTIONS.length;
+  const pcts={};
+  PKEYS.forEach(k=>pcts[k]=Math.round((scores[k]/total)*100));
+  const top=PKEYS.reduce((a,b)=>scores[a]>=scores[b]?a:b);
+  finalProfile=top;
+  const p=PROFILES[top];
+
+  document.getElementById('resultHero').style.cssText=`background:${p.bg};border-radius:var(--radius);padding:2rem;margin-bottom:1rem;text-align:center;`;
+  document.getElementById('resultHero').innerHTML=`
+    <div style="font-size:52px;margin-bottom:0.75rem">${p.emoji}</div>
+    <div style="font-size:24px;font-weight:700;color:${p.dark};margin-bottom:0.25rem">${p.name}</div>
+    <div style="font-size:14px;color:${p.dark};opacity:0.7;margin-bottom:0.75rem">${userName} · dominant profile</div>
+    <p style="font-size:14px;color:${p.dark};opacity:0.8;max-width:440px;margin:0 auto;line-height:1.6">${p.desc}</p>
+  `;
+
+  if(pieChartInstance){pieChartInstance.destroy();pieChartInstance=null;}
+  const ctx=document.getElementById('pieChart').getContext('2d');
+  pieChartInstance=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:PKEYS.map(k=>PROFILES[k].name),
+      datasets:[{data:PKEYS.map(k=>scores[k]),backgroundColor:PKEYS.map(k=>PROFILES[k].color),borderWidth:3,borderColor:'#fff',hoverOffset:6}]
+    },
+    options:{cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${Math.round((c.raw/total)*100)}%`}}},animation:{animateRotate:true,duration:700}}
+  });
+
+  const sorted=PKEYS.slice().sort((a,b)=>scores[b]-scores[a]);
+  document.getElementById('scoreList').innerHTML=sorted.map(k=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:0.6rem 0.9rem;border-radius:var(--radius-sm);background:${PROFILES[k].bg}">
+      <div style="width:10px;height:10px;border-radius:50%;background:${PROFILES[k].color};flex-shrink:0"></div>
+      <div style="font-size:13px;font-weight:600;flex:1;color:${PROFILES[k].dark}">${PROFILES[k].emoji} ${PROFILES[k].name}</div>
+      <div style="font-size:15px;font-weight:700;color:${PROFILES[k].color}">${pcts[k]}%</div>
+    </div>
+  `).join('');
+
+
+
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='Save to group dashboard';
+  btn.disabled=false;
+  btn.style.background='';
+  showScreen('screen-result');
+}
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyES5HzEEOAZFTI5h480X8BoR_YSIgVYKiKgxmggIR1y0mxZ-EfyDaL2-LCVlFllqGg/exec';
+
+async function saveResult() {
+  if(!finalProfile)return;
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='Saving…';btn.disabled=true;
+  try {
+    const total=10;
+    const params=new URLSearchParams({
+      action:'save',
+      name:userName,
+      profile:finalProfile,
+      skeptic:finalScores.skeptic||0,
+      driver:finalScores.driver||0,
+      connector:finalScores.connector||0,
+      translator:finalScores.translator||0,
+      ts:Date.now()
+    });
+    const res=await fetch(SCRIPT_URL+'?'+params.toString(),{method:'GET'});
+    const json=await res.json();
+    if(json.status==='ok'){
+      btn.textContent='✓ Saved!';btn.style.background='#10B981';
+      showToast();setTimeout(()=>openPinModal(showDashboard),900);
+    } else { throw new Error(json.message||'Unknown error'); }
+  } catch(e){btn.textContent='Error — try again';btn.disabled=false;console.error(e);}
+}
+
+async function loadParticipants() {
+  try {
+    const res=await fetch(SCRIPT_URL+'?action=load');
+    const json=await res.json();
+    return json.participants||[];
+  } catch(e){return[];}
+}
+
+async function showDashboard(){showScreen('screen-dashboard');document.getElementById('dashStats').innerHTML='<div class="stat-card"><div class="stat-num">…</div></div>';await renderDashboard();}
+async function refreshDash(){document.getElementById('dashStats').innerHTML='<div class="stat-card"><div class="stat-num">…</div></div>';await renderDashboard();}
+
+async function renderDashboard() {
+  const parts=await loadParticipants();
+  const dedup={};
+  parts.forEach(p=>{const k=p.name.toLowerCase();if(!dedup[k]||p.ts>dedup[k].ts)dedup[k]=p;});
+  const unique=Object.values(dedup);
+  const counts={skeptic:0,driver:0,connector:0,translator:0};
+  unique.forEach(p=>{if(counts[p.profile]!==undefined)counts[p.profile]++;});
+  const present=PKEYS.filter(k=>counts[k]>0).length;
+  const topK=unique.length?PKEYS.reduce((a,b)=>counts[a]>=counts[b]?a:b):null;
+
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card"><div class="stat-num">${unique.length}</div><div class="stat-label">Participants</div></div>
+    <div class="stat-card"><div class="stat-num">${present}</div><div class="stat-label">Profiles present</div></div>
+    <div class="stat-card"><div style="font-size:26px">${topK?PROFILES[topK].emoji:'—'}</div><div class="stat-label">Dominant group</div></div>
+  `;
+
+  const grouped={skeptic:[],driver:[],connector:[],translator:[]};
+  unique.forEach(p=>{if(grouped[p.profile])grouped[p.profile].push(p.name);});
+  const sortedGroups=PKEYS.filter(k=>grouped[k].length>0).sort((a,b)=>grouped[b].length-grouped[a].length);
+
+  document.getElementById('groupCards').innerHTML=unique.length===0
+    ?'<p class="muted" style="text-align:center;padding:2rem 0">No participants yet — be the first!</p>'
+    :sortedGroups.map(k=>{
+      const p=PROFILES[k],names=grouped[k];
+      return `<div class="group-card">
+        <div class="group-header" style="background:${p.bg}">
+          <span class="group-emoji">${p.emoji}</span>
+          <span class="group-name" style="color:${p.dark}">${p.name}</span>
+          <span class="group-count" style="background:${p.color};color:#fff">${names.length}</span>
+        </div>
+        <div class="group-members">${names.map(n=>`<span class="member-tag">${n}</span>`).join('')}</div>
+      </div>`;
+    }).join('');
+
+  const ins=document.getElementById('groupInsight');
+  if(unique.length>=2){
+    ins.innerHTML=`
+      <h3 style="margin-bottom:0.75rem">Group discussion questions</h3>
+      <div class="discussion-box">
+        <p style="font-size:14px;font-weight:600;margin-bottom:0.75rem">
+          ${present>=3?`Your group covers ${present} different profiles — rich diversity for a research team.`:`Your group clusters around ${present} profile${present>1?'s':''} — strength in cohesion, but any blind spots?`}
+        </p>
+        <div class="disc-q">What natural tensions do you see between the profiles in the room?</div>
+        <div class="disc-q">Which profile is missing from your team — and does it matter for your projects?</div>
+        <div class="disc-q">Think of a recent project: who played which role, and was that a choice or a default?</div>
+        <div class="disc-q">When have two different profiles clashed — and what was the outcome?</div>
+        <div class="disc-q">If you were building the ideal team for the next AMF field trial, which profiles would you pick?</div>
+      </div>`;
+  } else { ins.innerHTML=''; }
+}
+
+async function clearDash() {
+  if(!confirm('Delete all group data from Google Sheets? This cannot be undone.'))return;
+  // Data lives in Google Sheets — direct the user there to clear manually
+  alert('To delete data, please open your Google Sheet "Retreat Quiz 2025" and clear the Results sheet manually.');
+}
+
+function showToast(){const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+// Wire up all buttons via addEventListener
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('startBtn').addEventListener('click', startQuiz);
+  document.getElementById('nameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') startQuiz(); });
+  document.getElementById('quitBtn').addEventListener('click', ()=>showScreen('screen-name'));
+  document.getElementById('btnPrev').addEventListener('click', prevQ);
+  document.getElementById('btnNext').addEventListener('click', nextQ);
+  document.getElementById('resultHomeBtn').addEventListener('click', ()=>showScreen('screen-name'));
+  document.getElementById('saveBtn').addEventListener('click', saveResult);
+  document.getElementById('refreshBtn').addEventListener('click', refreshDash);
+  document.getElementById('dashHomeBtn').addEventListener('click', ()=>showScreen('screen-name'));
+  document.getElementById('clearBtn').addEventListener('click', clearDash);
+  // PIN modal
+  const PIN = '1995';
+  function openPinModal(onSuccess) {
+    const modal = document.getElementById('pinModal');
+    modal.style.display = 'flex';
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinError').textContent = '';
+    document.getElementById('pinInput').focus();
+    const confirm = () => {
+      if (document.getElementById('pinInput').value === PIN) {
+        modal.style.display = 'none';
+        onSuccess();
+      } else {
+        document.getElementById('pinError').textContent = 'Incorrect PIN — try again';
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+      }
+    };
+    document.getElementById('pinConfirmBtn').onclick = confirm;
+    document.getElementById('pinInput').onkeydown = e => { if(e.key==='Enter') confirm(); };
+    document.getElementById('pinCancelBtn').onclick = () => { modal.style.display='none'; };
+  }
+
+  document.getElementById('dashLinkBtn')?.addEventListener('click', ()=>openPinModal(showDashboard));
+  document.getElementById('goToDashBtn').addEventListener('click', ()=>openPinModal(showDashboard));
+
+  // Show dashboard link always (data is centralized in Google Sheets)
+  document.getElementById('dashLink').style.display='';
+});
+</script>
+</body>
+</html>
